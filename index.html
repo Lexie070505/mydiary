@@ -1,0 +1,911 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ether — 斑斑的日记本</title>
+    <link rel="preload" href="fonts/Aviorte.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        /* ═══════════════════════════════════════════
+           GLITCH LANDING — 电子脉络 · 故障艺术首页
+           斑斑的日记本 入口
+           ═══════════════════════════════════════════ */
+
+        /* ── Adrenocromo 狂乱标题字体 ── */
+        @font-face {
+            font-family: 'Adrenocromo';
+            src: url('fonts/Adrenocromo.otf');
+            font-weight: normal;
+            font-style: normal;
+            font-display: block;
+        }
+
+        :root {
+            --bg: #0a0a0a;
+            --scanline-opacity: 0.08;
+            --status-color: #00ff41;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            display: flex;
+            flex-direction: row;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', 'SimHei', monospace;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* ── 主画布 · 左黄金分割区（65vw） ── */
+        .canvas {
+            position: relative;
+            flex: 0 0 65vw;
+            width: 65vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .layer-stack {
+            position: relative;
+            width: 1200px;
+            height: 1697px;
+            transform-origin: center center;
+            transition: filter 0.15s ease-out;
+            will-change: filter, transform;
+        }
+
+        .layer-stack img {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: contain;
+            transition: opacity 0.04s ease-out;
+            will-change: opacity;
+            pointer-events: none;
+        }
+
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 9998;
+        }
+
+        /* ── 胶片颗粒 ── */
+
+        /* ── RGB 色差层 ── */
+        .chromatic-layer {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 9997;
+            opacity: 0; mix-blend-mode: screen;
+            transition: opacity 0.06s ease-out;
+        }
+        #rgbR { z-index: 9997; } #rgbB { z-index: 9996; } #rgbG { z-index: 9995; }
+
+        /* ═══════════════════════════════════════════
+           LANDING OVERLAY — 中轴 60vw · 上下居中
+           ═══════════════════════════════════════════ */
+        .landing-overlay {
+            position: fixed;
+            top: 50vh;
+            left: 66.7vw;
+            transform: translate(-50%, -50%);
+            z-index: 10020;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .landing-overlay--visible {
+            opacity: 1;
+        }
+
+        /* 文字背后微弱的暗色光晕，确保可读性 */
+        .landing-glow {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120%; height: 60%;
+            background: radial-gradient(ellipse at center,
+                rgba(0,0,0,0.55) 0%,
+                rgba(0,0,0,0.25) 50%,
+                transparent 70%
+            );
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .landing-title {
+            font-family: 'Adrenocromo', 'SimHei', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-size: 100px;
+            font-weight: 900;
+            letter-spacing: 22px;
+            color: #ffffff;
+            margin-bottom: 56px;
+            white-space: nowrap;
+            text-shadow:
+                0 0 8px rgba(255,255,255,0.55),
+                0 0 22px rgba(255,255,255,0.35),
+                0 0 50px rgba(255,255,255,0.20),
+                0 0 90px rgba(255,255,255,0.10),
+                0 0 150px rgba(255,255,255,0.04),
+                4px 0 rgba(255,255,255,0.35),
+                -4px 0 rgba(255,255,255,0.30),
+                0 1px rgba(255,255,255,0.15);
+            animation: titleBreath 4s ease-in-out infinite,
+                       titleMicroFlicker 0.12s infinite,
+                       dreamGlowPulse 5s ease-in-out infinite;
+            position: relative;
+            user-select: none;
+            pointer-events: auto;
+            cursor: default;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                        text-shadow 0.25s ease,
+                        letter-spacing 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* ── 标题悬停：放大 + 色调分离爆发 ── */
+        .landing-title:hover {
+            transform: scale(1.10);
+            letter-spacing: 30px;
+            text-shadow:
+                0 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 60px rgba(255,255,255,0.4),
+                6px 0 rgba(255,255,255,0.45),
+                -6px 0 rgba(255,255,255,0.40),
+                0 2px rgba(255,255,255,0.25), 0 -2px rgba(255,255,255,0.2);
+            animation: titleBreath 4s ease-in-out infinite,
+                       titleMicroFlicker 0.12s infinite,
+                       titleHoverShake 0.18s infinite steps(2);
+        }
+        .landing-title:hover::before {
+            opacity: 0.45;
+            transform: translate(-5px, 2px);
+            text-shadow: 6px 0 12px rgba(255,255,255,0.3);
+            transition: transform 0.15s ease, opacity 0.2s;
+        }
+        .landing-title:hover::after {
+            opacity: 0.45;
+            transform: translate(5px, -2px);
+            text-shadow: -6px 0 12px rgba(255,255,255,0.25);
+            transition: transform 0.15s ease, opacity 0.2s;
+        }
+
+        @keyframes titleHoverShake {
+            0%   { transform: scale(1.10) translate(0, 0); }
+            25%  { transform: scale(1.10) translate(-3px, 1px); }
+            50%  { transform: scale(1.10) translate(2px, -2px); }
+            75%  { transform: scale(1.10) translate(-2px, -1px); }
+            100% { transform: scale(1.10) translate(3px, 2px); }
+        }
+
+        /* ── 色调分离伪元素：红/蓝双通道裁剪叠加 ── */
+        .landing-title::before,
+        .landing-title::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            font: inherit;
+            letter-spacing: inherit;
+            opacity: 0.30;
+            pointer-events: none;
+            animation: chromaShift 0.25s infinite steps(2);
+        }
+        .landing-title::before {
+            color: rgba(255,255,255,0.32);
+            z-index: -1;
+            text-shadow: 3px 0 8px rgba(255,255,255,0.2);
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 55%,
+                               0 68%, 100% 72%, 100% 88%, 0 92%);
+        }
+        .landing-title::after {
+            color: rgba(255,255,255,0.28);
+            z-index: -2;
+            text-shadow: -3px 0 8px rgba(255,255,255,0.18);
+            clip-path: polygon(0 45%, 100% 35%, 100% 65%, 0 58%,
+                               0 85%, 100% 78%, 100% 100%, 0 100%);
+            animation-delay: 0.07s;
+        }
+
+        /* ── 色调分离位移动画 ── */
+        @keyframes chromaShift {
+            0%   { transform: translate(0, 0); }
+            25%  { transform: translate(-3px, 1px); }
+            50%  { transform: translate(2px, -1px); }
+            75%  { transform: translate(-1px, -2px); }
+            100% { transform: translate(3px, 2px); }
+        }
+
+        /* ── 标题呼吸 ── */
+        @keyframes titleBreath {
+            $10 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 40px rgba(255,255,255,0.3),
+                    4px 0 rgba(255,255,255,0.35),
+                    -4px 0 rgba(255,255,255,0.30),
+                    0 1px rgba(255,255,255,0.15);
+            }
+            $10 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 40px rgba(255,255,255,0.3),
+                    8px 0 rgba(255,255,255,0.45),
+                    -8px 0 rgba(255,255,255,0.40),
+                    0 3px rgba(255,255,255,0.2),
+                    0 -2px rgba(255,255,255,0.15);
+            }
+            $10 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 40px rgba(255,255,255,0.3),
+                    2px 0 rgba(255,255,255,0.25),
+                    -2px 0 rgba(255,255,255,0.20);
+            }
+            $10 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 40px rgba(255,255,255,0.3),
+                    5px 0 rgba(255,255,255,0.40),
+                    -5px 0 rgba(255,255,255,0.35),
+                    0 -2px rgba(255,255,255,0.18);
+            }
+            $10 0 10px rgba(255,255,255,0.55),
+                0 0 28px rgba(255,255,255,0.35),
+                0 0 55px rgba(255,255,255,0.20),
+                0 0 100px rgba(255,255,255,0.10),
+                0 0 160px rgba(255,255,255,0.04),
+                0 0 40px rgba(255,255,255,0.3),
+                    4px 0 rgba(255,255,255,0.35),
+                    -4px 0 rgba(255,255,255,0.30);
+            }
+        }
+
+        /* ── 微闪烁 ── */
+        @keyframes titleMicroFlicker {
+            0%, 91%, 93%, 100% { opacity: 1; }
+            92% { opacity: 0.88; }
+        }
+
+        /* ── 梦核光晕呼吸 ── */
+        @keyframes dreamGlowPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.08); }
+        }
+
+        /* 密码输入 */
+        .passcode-wrap {
+            pointer-events: auto;
+            margin-bottom: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .passcode-input {
+            width: 200px;
+            padding: 10px 16px;
+            font-family: 'Courier New', 'SimHei', monospace;
+            font-size: 14px;
+            letter-spacing: 4px;
+            color: #fff;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255,255,255,0.25);
+            outline: none;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+        .passcode-input::placeholder {
+            color: rgba(255,255,255,0.25);
+            letter-spacing: 4px;
+        }
+        .passcode-input:focus {
+            border-bottom-color: rgba(255,255,255,0.55);
+        }
+        .passcode-error {
+            font-family: 'Courier New', 'SimHei', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.55);
+            margin-top: 8px;
+            min-height: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .passcode-error--show {
+            opacity: 1;
+        }
+
+        /* 已认证：隐藏密码区 */
+        .passcode-wrap--hidden,
+        .enter-btn-wrap--hidden {
+            display: none !important;
+        }
+
+        /* 进入按钮 */
+        .enter-btn-wrap {
+            pointer-events: auto;
+            display: inline-block;
+        }
+
+        .enter-btn {
+            display: inline-block;
+            padding: 18px 66px;
+            font-family: 'SimHei', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 6px;
+            color: #ffffff;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.35);
+            cursor: pointer;
+            text-decoration: none;
+            position: relative;
+            transition: all 0.4s ease;
+            text-shadow: 0 0 20px rgba(255,255,255,0.4);
+            outline: none;
+        }
+
+        .enter-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.03);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .enter-btn:hover {
+            border-color: rgba(255,255,255,0.7);
+            box-shadow:
+                0 0 30px rgba(255,255,255,0.15),
+                3px 0 rgba(255,255,255,0.15),
+                -3px 0 rgba(255,255,255,0.12);
+            transform: scale(1.04);
+            letter-spacing: 9px;
+            text-shadow:
+                0 0 30px rgba(255,255,255,0.6),
+                3px 0 rgba(255,255,255,0.30),
+                -3px 0 rgba(255,255,255,0.25);
+        }
+        .enter-btn:hover::before { opacity: 1; }
+        .enter-btn:active { transform: scale(0.97); transition: transform 0.1s; }
+
+        /* 过渡白屏 */
+        .transition-flash {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #f5f0eb;
+            pointer-events: none;
+            z-index: 10030;
+            opacity: 0;
+            transition: opacity 0.6s ease-in;
+        }
+        .transition-flash--active { opacity: 1; }
+
+        /* ── HUD 状态指示 ── */
+        .hud {
+            position: fixed;
+            bottom: 20px; right: 24px;
+            z-index: 10010;
+            pointer-events: none;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--status-color);
+            text-shadow: 0 0 6px var(--status-color);
+            opacity: 0.5;
+            text-align: right;
+            line-height: 1.6;
+            transition: opacity 1s;
+        }
+    </style>
+</head>
+<body data-page="home">
+
+    <div class="canvas">
+        <div class="layer-stack" id="layerStack"></div>
+    </div>
+
+    
+    <div class="chromatic-layer" id="rgbR"></div>
+    <div class="chromatic-layer" id="rgbB"></div>
+    <div class="chromatic-layer" id="rgbG"></div>
+
+    <!-- 🌟 首页覆盖层 -->
+    <div class="landing-overlay" id="landingOverlay">
+        <div class="landing-glow"></div>
+        <h1 class="landing-title" data-text="Ether">Ether</h1>
+        <div class="passcode-wrap" id="passcodeWrap">
+            <input type="password" class="passcode-input" id="passcodeInput" placeholder="密 码" maxlength="20" onkeydown="handlePasscodeKey(event)">
+            <span class="passcode-error" id="passcodeError"></span>
+        </div>
+        <div class="enter-btn-wrap" id="enterBtnWrap">
+            <button class="enter-btn" id="enterBtn" onclick="handleEnter()">ENTER</button>
+        </div>
+    </div>
+
+    <!-- 过渡白屏 -->
+    <div class="transition-flash" id="transitionFlash"></div>
+
+    <div class="hud" id="hud">
+        <span id="hudStatus">◼ GLITCH</span><br>
+        <span id="hudIntensity">INT ▌<span id="intensityDots">░</span></span>
+    </div>
+
+    <script>
+    /* ═══════════════════════════════════════════════
+       GLITCH LANDING ENGINE
+       基于 glitch.html v2.0 — 首页专属配置
+       ═══════════════════════════════════════════════ */
+
+    const LAYER_FILES = [
+        "layers/01_图层 1.png",
+        "layers/02_YEULE.png", "layers/03_YEULE.png", "layers/04_YEULE.png",
+        "layers/05_Feel too much, medicate, overw.png",
+        "layers/06_xwx.png", "layers/07_YEULE.png",
+        "layers/08_从选区.png", "layers/09_从选区.png", "layers/10_从选区.png",
+        "layers/11_从选区.png", "layers/12_从选区.png", "layers/13_从选区.png",
+        "layers/14_Alien mother. .png",
+        "layers/15_It's never over,  With my virt.png",
+        "layers/16_You're never alone,  I'm insid.png",
+        "layers/17_Call me a sicko or psycho,  A..png",
+        "layers/18_Blood running through my veins.png",
+        "layers/19_从选区.png", "layers/20_从选区.png", "layers/21_从选区.png",
+        "layers/22_从选区.png", "layers/23_从选区.png",
+        "layers/24_God created man, motherboard, .png",
+        "layers/25_Ghoust.png",
+        "layers/26_Throw me a bone so I can heal..png",
+        "layers/27_fish in the pool.png",
+        "layers/28_bloodbunny.png",
+        "layers/29_Bloodbunny, pierced tummy,  So.png",
+        "layers/30_cyber meat.png"
+    ];
+
+    const TOTAL = LAYER_FILES.length;
+    const YEULE_GROUP     = [1, 2, 3, 6];
+    const LYRIC_GROUP     = [13, 14, 15, 16, 17];
+    const BLOODBUNNY_GROUP = [27, 28, 29];
+
+    const isYEULE      = i => YEULE_GROUP.includes(i);
+    const isLyric      = i => LYRIC_GROUP.includes(i);
+    const isBloodbunny = i => BLOODBUNNY_GROUP.includes(i);
+    const isProtected  = i => i === 0 || isYEULE(i);
+
+    function getLayerTriggerChance(i) {
+        if (i === 0)             return 0.01;
+        if (isYEULE(i))          return 0.20;
+        if (isLyric(i))          return 0.32;
+        if (isBloodbunny(i))     return 0.24;
+        if (i >= 4 && i <= 6)   return 0.18;
+        if (i >= 23 && i <= 29) return 0.22;
+        return 0.15;
+    }
+
+    // ── DOM ──
+    const stack          = document.getElementById('layerStack');
+    const rgbR = document.getElementById('rgbR');
+    const rgbB = document.getElementById('rgbB');
+    const rgbG = document.getElementById('rgbG');
+    const hudStatus      = document.getElementById('hudStatus');
+    const intensityDots  = document.getElementById('intensityDots');
+    const landingOverlay = document.getElementById('landingOverlay');
+    const transitionFlash = document.getElementById('transitionFlash');
+
+    const imgs    = [];
+    const visible = [];
+    let currentIntensity = 1;
+    let stormActive = false, stormEndTime = 0, nextStormEligible = 0;
+    let paused = false, transitioning = false;
+    let mouseX = -999, mouseY = -999;
+
+    // ── 构建图层 ──
+    function buildLayers() {
+        LAYER_FILES.forEach((file, i) => {
+            const img = document.createElement('img');
+            img.src = file; img.style.zIndex = i; img.style.opacity = '0';
+            stack.appendChild(img); imgs.push(img); visible.push(false);
+        });
+    }
+
+    function setLayer(i, on) {
+        if (visible[i] === on) return;
+        visible[i] = on; imgs[i].style.opacity = on ? '1' : '0';
+    }
+
+    function toggleLayer(i) { setLayer(i, !visible[i]); }
+
+    function toggleGroup(grp) {
+        const ns = !visible[grp[0]];
+        grp.forEach(i => setLayer(i, ns));
+    }
+
+    // ── 缩放（适配左列 65vw）──
+    function rescale() {
+        const canvasW = window.innerWidth * 0.65;
+        const s = Math.min(
+            (canvasW * 0.92) / 1200,
+            (window.innerHeight * 0.90) / 1697,
+            1
+        );
+        stack.style.transform = `scale(${s})`;
+    }
+    window.addEventListener('resize', rescale);
+
+    // ── RGB 偏移 ──
+    function triggerRGBShift(intensity) {
+        const active = intensity >= 2 && Math.random() < 0.30;
+        const layers = [rgbR, rgbG, rgbB];
+        const colors = [
+            'rgba(255,0,60,0.07)', 'rgba(0,255,100,0.04)', 'rgba(0,160,255,0.07)'
+        ];
+        const offsets = [
+            { x: (Math.random()-0.5)*10*intensity, y: (Math.random()-0.5)*6*intensity },
+            { x: (Math.random()-0.5)*5*intensity,  y: (Math.random()-0.5)*3*intensity },
+            { x: (Math.random()-0.5)*12*intensity, y: (Math.random()-0.5)*5*intensity }
+        ];
+        layers.forEach((el, i) => {
+            if (active) {
+                el.style.opacity = '1'; el.style.background = colors[i];
+                el.style.transform = `translate(${offsets[i].x}px, ${offsets[i].y}px)`;
+                setTimeout(() => { el.style.opacity='0'; el.style.transform='translate(0,0)'; el.style.background='transparent'; }, 50 + Math.random()*100);
+            } else { el.style.opacity='0'; el.style.transform='translate(0,0)'; el.style.background='transparent'; }
+        });
+        if (intensity >= 2 && Math.random() < 0.18) {
+            const hs = (Math.random()-0.5)*8*intensity;
+            const sat = 1+(Math.random()-0.5)*0.6*intensity;
+            stack.style.filter = `hue-rotate(${hs}deg) saturate(${sat.toFixed(2)})`;
+            setTimeout(() => { stack.style.filter = 'hue-rotate(0deg) saturate(1)'; }, 80+Math.random()*160);
+        }
+    }
+
+    // ── 风暴 ──
+    function updateStorm() {
+        const now = Date.now();
+        if (stormActive) {
+            if (now >= stormEndTime) {
+                stormActive = false;
+                nextStormEligible = now + 3000 + Math.random()*9000;
+                updateHUD();
+            }
+            return;
+        }
+        if (now < nextStormEligible) return;
+        if (Math.random() < 0.10) {
+            stormActive = true;
+            stormEndTime = now + 600 + Math.random()*1600;
+            updateHUD();
+        }
+    }
+
+    // ── 鼠标 ──
+    function getMouseBoost() {
+        if (mouseX < 0) return 0;
+        const cx = window.innerWidth/2, cy = window.innerHeight/2;
+        const dist = Math.sqrt((mouseX-cx)**2 + (mouseY-cy)**2);
+        return (dist / Math.sqrt(cx**2+cy**2)) * 0.35;
+    }
+
+    function rollIntensity() {
+        if (transitioning) return 3;
+        if (stormActive) return Math.random()<0.5 ? 3 : 2;
+        const boost = getMouseBoost(), roll = Math.random();
+        if (roll > 1 - 0.12 + boost*0.15) return 3;
+        if (roll > 0.60 - boost*0.3) return 2;
+        return 1;
+    }
+
+    // ── 密度 ──
+    function enforceDensity() {
+        ensureLayer1(); ensureYEULE();
+        const vc = visible.filter(Boolean).length, d = vc/TOTAL;
+        if (d < 0.60) {
+            const need = Math.ceil(TOTAL*0.60) - vc;
+            const cand = []; LAYER_FILES.forEach((_,i)=>{ if(!visible[i]&&!isProtected(i)) cand.push(i); });
+            shuffle(cand); cand.slice(0,Math.min(need,cand.length)).forEach(i=>setLayer(i,true));
+        } else if (d > 0.75) {
+            const excess = vc - Math.floor(TOTAL*0.75);
+            const cand = []; LAYER_FILES.forEach((_,i)=>{ if(visible[i]&&!isProtected(i)) cand.push(i); });
+            shuffle(cand); cand.slice(0,Math.min(excess,cand.length)).forEach(i=>setLayer(i,false));
+        }
+    }
+
+    let stableTimer = null;
+    function ensureLayer1() { if (!visible[0]) setLayer(0, true); }
+    function ensureYEULE() { YEULE_GROUP.forEach(i => { if (!visible[i]) setLayer(i, true); }); }
+    function scheduleStable() {
+        if ((!visible[0] || YEULE_GROUP.some(i=>!visible[i])) && !stableTimer) {
+            stableTimer = setTimeout(() => { ensureLayer1(); ensureYEULE(); stableTimer=null; }, 180);
+        }
+    }
+
+    // ═══════════════════════════════════════════════
+    // 标题故障闪烁 — 随机色调分离爆发
+    // ═══════════════════════════════════════════════
+    let titleGlitchTimer = null;
+
+    function titleGlitchBurst() {
+        if (transitioning) {
+            titleGlitchTimer = setTimeout(titleGlitchBurst, 500);
+            return;
+        }
+
+        const title = document.querySelector('.landing-title');
+        if (!title) return;
+
+        // 随机决定本次爆发强度
+        const burst = Math.random();
+        if (burst < 0.35) {
+            // 轻度：仅加大 text-shadow 偏移
+            const ox = (Math.random() - 0.5) * 10;
+            title.style.textShadow = `
+                0 0 40px rgba(255,255,255,0.3),
+                ${ox}px 0 rgba(255,255,255,0.40),
+                ${-ox}px 0 rgba(255,255,255,0.35),
+                0 ${(Math.random()-0.5)*3}px rgba(255,255,255,0.20)
+            `;
+            title.style.letterSpacing = `${22 + Math.random() * 8}px`;
+            setTimeout(() => {
+                title.style.textShadow = '';
+                title.style.letterSpacing = '';
+            }, 60 + Math.random() * 80);
+        } else if (burst < 0.65) {
+            // 中度：大幅偏移 + 伪元素加倍偏移
+            const ox = (Math.random() - 0.5) * 18;
+            const oy = (Math.random() - 0.5) * 8;
+            title.style.textShadow = `
+                0 0 40px rgba(255,255,255,0.3),
+                ${ox}px ${oy}px rgba(255,255,255,0.45),
+                ${-ox}px ${-oy}px rgba(255,255,255,0.40),
+                ${ox*0.6}px ${-oy}px rgba(255,255,255,0.25)
+            `;
+            title.style.letterSpacing = `${22 + Math.random() * 14}px`;
+            title.style.transform = `translateX(${(Math.random()-0.5)*6}px)`;
+            setTimeout(() => {
+                title.style.textShadow = '';
+                title.style.letterSpacing = '';
+                title.style.transform = '';
+            }, 50 + Math.random() * 60);
+        } else {
+            // 重度：极限撕裂 + clip 随机切片
+            const ox = (Math.random() - 0.5) * 28;
+            const oy = (Math.random() - 0.5) * 12;
+            title.style.textShadow = `
+                0 0 50px rgba(255,255,255,0.4),
+                ${ox}px ${oy}px rgba(255,255,255,0.50),
+                ${-ox}px ${-oy}px rgba(255,255,255,0.45),
+                ${ox*0.7}px ${oy*0.5}px rgba(255,255,255,0.30),
+                ${-ox*0.5}px ${-oy*0.7}px rgba(255,255,255,0.20)
+            `;
+            title.style.letterSpacing = `${22 + Math.random() * 22}px`;
+            title.style.transform = `translateX(${(Math.random()-0.5)*10}px) skewX(${(Math.random()-0.5)*3}deg)`;
+            title.style.opacity = '0.9';
+            setTimeout(() => {
+                title.style.textShadow = '';
+                title.style.letterSpacing = '';
+                title.style.transform = '';
+                title.style.opacity = '';
+            }, 40 + Math.random() * 50);
+        }
+
+        // 下一次爆发：2~8 秒后
+        const next = 2000 + Math.random() * 6000;
+        titleGlitchTimer = setTimeout(titleGlitchBurst, next);
+    }
+    function updateHUD() {
+        const dots = {1:'░', 2:'▒', 3:'▓'};
+        intensityDots.textContent = dots[currentIntensity] || '░';
+        if (transitioning) hudStatus.innerHTML = '<span style="color:#fff">◼ ENTERING...</span>';
+        else if (paused) hudStatus.innerHTML = '<span style="color:#ffaa00">⏸</span>';
+        else if (stormActive) hudStatus.innerHTML = '<span style="color:#ff3366">⚡ STORM</span>';
+        else hudStatus.innerHTML = '◼ GLITCH';
+    }
+
+    // ── 故障主循环 ──
+    let glitchTimer = null;
+    function glitchTick() {
+        if (paused && !transitioning) { glitchTimer = setTimeout(glitchTick, 200); return; }
+
+        updateStorm();
+        currentIntensity = rollIntensity();
+        const maxToggles = currentIntensity === 3 ? 12 : currentIntensity === 2 ? 5 : 2;
+        updateHUD();
+
+        if (Math.random() < 0.50) enforceDensity();
+
+        const candidates = [];
+        LAYER_FILES.forEach((_, i) => {
+            if (isProtected(i)) {
+                if (currentIntensity >= 3 && Math.random() < 0.05)
+                    candidates.push(isYEULE(i) ? 'YEULE_GROUP' : i);
+            } else {
+                if (Math.random() < getLayerTriggerChance(i) * currentIntensity) {
+                    if (isLyric(i) && Math.random() < 0.25) candidates.push('LYRIC_GROUP');
+                    else if (isBloodbunny(i) && Math.random() < 0.30) candidates.push('BLOODBUNNY_GROUP');
+                    else candidates.push(i);
+                }
+            }
+        });
+        shuffle(candidates);
+        candidates.slice(0, maxToggles).forEach(t => {
+            if (t === 'YEULE_GROUP') toggleGroup(YEULE_GROUP);
+            else if (t === 'LYRIC_GROUP') toggleGroup(LYRIC_GROUP);
+            else if (t === 'BLOODBUNNY_GROUP') toggleGroup(BLOODBUNNY_GROUP);
+            else toggleLayer(t);
+        });
+
+        scheduleStable();
+        triggerRGBShift(currentIntensity);
+
+        const tMin = currentIntensity===3?25:currentIntensity===2?45:80;
+        const tMax = currentIntensity===3?60:currentIntensity===2?140:240;
+        glitchTimer = setTimeout(glitchTick, tMin+Math.random()*(tMax-tMin));
+    }
+
+    // ═══════════════════════════════════════════════
+    // 密码验证
+    // ═══════════════════════════════════════════════
+    const PASSWORDS = {
+        owner: 'caleb',
+        guest: 'cybermeat'
+    };
+
+    // 页面加载：已认证则隐藏密码区
+    function checkAuthOnLoad() {
+        if (sessionStorage.getItem('access_level')) {
+            const pw = document.getElementById('passcodeWrap');
+            const eb = document.getElementById('enterBtnWrap');
+            if (pw) pw.style.display = 'none';
+            if (eb) eb.style.display = 'none';
+        }
+    }
+
+    function handlePasscodeKey(e) {
+        if (e.key === 'Enter') {
+            handleEnter();
+        }
+    }
+
+    function handleEnter() {
+        if (transitioning) return;
+
+        const input = document.getElementById('passcodeInput');
+        const error = document.getElementById('passcodeError');
+        const pass = input.value.trim();
+
+        if (!pass) {
+            error.textContent = '请输入密码';
+            error.classList.add('passcode-error--show');
+            return;
+        }
+
+        if (pass === PASSWORDS.owner || pass === PASSWORDS.guest) {
+            const level = pass === PASSWORDS.owner ? 'owner' : 'guest';
+            sessionStorage.setItem('access_level', level);
+            sessionStorage.setItem('just_authenticated', '1');
+            error.classList.remove('passcode-error--show');
+
+            // 刷新页面 — nav.js 读取 sessionStorage 后显示 toggle 并自动打开面板
+            window.location.reload();
+        } else {
+            error.textContent = '密码错误';
+            error.classList.add('passcode-error--show');
+            input.value = '';
+        }
+    }
+
+    // ═══════════════════════════════════════════════
+    // 进入日记 — 过渡动画
+    // ═══════════════════════════════════════════════
+    function enterDiary() {
+        if (transitioning) return;
+        transitioning = true;
+
+        const btn = document.getElementById('enterBtn');
+        btn.textContent = '...';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.6';
+
+        updateHUD();
+
+        // ① 触发故障风暴
+        stormActive = true;
+        stormEndTime = Date.now() + 1200;
+
+        // ② 强制一波剧烈翻转
+        for (let i = 0; i < 20; i++) {
+            const rand = Math.floor(Math.random() * TOTAL);
+            if (isProtected(rand) && Math.random() < 0.7) continue;
+            toggleLayer(rand);
+        }
+        triggerRGBShift(3);
+
+        // ③ 800ms 后 — 全部图层稳定显现
+        setTimeout(() => {
+            LAYER_FILES.forEach((_, i) => { visible[i] = true; });
+            imgs.forEach(img => { img.style.opacity = '1'; });
+            ensureLayer1(); ensureYEULE();
+            stack.style.filter = 'hue-rotate(0deg) saturate(1)';
+        }, 800);
+
+        // ④ 1200ms 后 — 白屏过渡
+        setTimeout(() => {
+            transitionFlash.classList.add('transition-flash--active');
+        }, 1200);
+
+        // ⑤ 1800ms 后 — 跳转日记
+        setTimeout(() => {
+            window.location.href = 'diary.html';
+        }, 1800);
+    }
+
+    // ── 键盘快捷进入 ──
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !transitioning) {
+            handleEnter();
+        }
+        if (e.key === ' ' && !transitioning) {
+            e.preventDefault();
+            paused = !paused;
+            updateHUD();
+        }
+    });
+
+    // ── 鼠标 ──
+    window.addEventListener('mousemove', (e) => { mouseX=e.clientX; mouseY=e.clientY; });
+    window.addEventListener('mouseleave', () => { mouseX=-999; mouseY=-999; });
+
+    // ── 工具 ──
+    function shuffle(arr) {
+        for (let i=arr.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+    }
+
+    // ═══════════════════════════════════════════════
+    // 启动
+    // ═══════════════════════════════════════════════
+    async function boot() {
+        checkAuthOnLoad();
+        buildLayers();
+        rescale();
+
+        // 初始：全图层可见（完整画面）
+        LAYER_FILES.forEach((_, i) => { visible[i]=true; });
+        imgs.forEach(img => { img.style.opacity='1'; });
+
+        // 瞬间开始文字淡入（2 秒渐变）
+        landingOverlay.classList.add('landing-overlay--visible');
+        titleGlitchBurst();
+
+        // 展示完整画面 1.2 秒
+        await new Promise(r => setTimeout(r, 1200));
+
+        // 启动故障引擎
+        glitchTick();
+    }
+
+    window.addEventListener('DOMContentLoaded', boot);
+    </script>
+    <script src="js/nav.js"></script>
+</body>
+</html>
